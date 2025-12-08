@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mern-backend
+  namespace: mern-store
+  labels:
+    app: mern-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: mern-backend
+  template:
+    metadata:
+      labels:
+        app: mern-backend
+    spec:
+      containers:
+      - name: backend
+        # UPDATE THIS IMAGE (build from /backend folder)
+        image: dockerhub-username/mern-backend:latest
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - containerPort: 5000
+
+        env:
+        # Repo uses MONGO_URI, JWT_SECRET, STRIPE_SECRET, CLOUDINARY keys etc.
+        - name: MONGO_URI
+          value: "mongodb://mongo-0.mongo.mern-store.svc.cluster.local:27017/mern_db"
+
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mern-secrets
+              key: jwtSecret
+
+        # OPTIONAL ENV VARIABLES BASED ON REPO
+        - name: NODE_ENV
+          value: "production"
+
+        # HEALTH CHECKS
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 5000
+          initialDelaySeconds: 20
+          periodSeconds: 20
+
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "200Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
